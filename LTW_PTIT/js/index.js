@@ -1,8 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
   // ===== NAVBAR SCROLL =====
   const navLinks = document.querySelectorAll(".navbar a");
-  navLinks.forEach(link => {
-    link.addEventListener("click", e => {
+  navLinks.forEach((link) => {
+    link.addEventListener("click", (e) => {
       e.preventDefault();
       const targetId = link.getAttribute("href").substring(1);
       const targetElement = document.getElementById(targetId);
@@ -25,45 +25,102 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ===== REGISTER FORMS =====
   const forms = document.querySelectorAll(".register-form");
-  forms.forEach(form => {
-    form.addEventListener("submit", e => {
+
+  forms.forEach((form) => {
+    const nameInput = form.querySelector('input[type="text"]');
+    const phoneInput = form.querySelector('input[type="tel"]');
+    const requestInput = form.querySelector(
+      "textarea, input[placeholder='Yêu cầu']"
+    );
+
+    const nameError = nameInput.nextElementSibling;
+    const phoneError = phoneInput.nextElementSibling;
+    const requestError = requestInput ? requestInput.nextElementSibling : null;
+
+    const nameRegex = /^[A-Za-zÀ-ỹ\s]+$/;
+    const phoneRegex = /^[0-9]{9,11}$/;
+
+    // === LIVE VALIDATION ===
+    nameInput.addEventListener("input", () => {
+      if (
+        nameInput.value.trim().length >= 2 &&
+        nameRegex.test(nameInput.value.trim())
+      ) {
+        nameError.textContent = "";
+      }
+    });
+
+    phoneInput.addEventListener("input", () => {
+      if (phoneRegex.test(phoneInput.value.trim())) {
+        phoneError.textContent = "";
+      }
+    });
+
+    // === SUBMIT VALIDATION ===
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
 
-      const username = form.querySelector('input[type="text"]').value.trim();
-      const phone = form.querySelector('input[type="tel"]').value.trim();
-      const request = form.querySelector("textarea, input[placeholder='Yêu cầu']")
-        ? form.querySelector("textarea, input[placeholder='Yêu cầu']").value.trim()
-        : "";
+      // Reset errors
+      nameError.textContent = "";
+      phoneError.textContent = "";
+      if (requestError) requestError.textContent = "";
 
-      // === VALIDATION ===
-      const nameRegex = /^[A-Za-zÀ-ỹ\s]+$/; // letters + VN accents
-      const phoneRegex = /^[0-9]{9,11}$/;   // 9–11 digits only
+      let isValid = true;
 
-      if (!username) {
-        alert("Vui lòng nhập Họ Tên!");
-        return;
-      }
-      if (username.length < 2 || !nameRegex.test(username)) {
-        alert("Họ Tên không hợp lệ. Vui lòng nhập lại!");
-        return;
-      }
-
-      if (!phone) {
-        alert("Vui lòng nhập SĐT!");
-        return;
-      }
-      if (!phoneRegex.test(phone)) {
-        alert("SĐT không hợp lệ. Vui lòng nhập số từ 9–11 chữ số!");
-        return;
+      // Validate name
+      if (!nameInput.value.trim()) {
+        nameError.textContent = "Vui lòng nhập Họ Tên!";
+        isValid = false;
+      } else if (
+        nameInput.value.trim().length < 2 ||
+        !nameRegex.test(nameInput.value.trim())
+      ) {
+        nameError.textContent = "Họ Tên không hợp lệ!";
+        isValid = false;
       }
 
-      // === SAVE TO LOCAL STORAGE ===
-      const savedUsers = JSON.parse(localStorage.getItem("registeredUsers")) || [];
-      savedUsers.push({ username, phone, request });
-      localStorage.setItem("registeredUsers", JSON.stringify(savedUsers));
+      // Validate phone
+      if (!phoneInput.value.trim()) {
+        phoneError.textContent = "Vui lòng nhập SĐT!";
+        isValid = false;
+      } else if (!phoneRegex.test(phoneInput.value.trim())) {
+        phoneError.textContent = "SĐT phải là số từ 9–11 chữ số!";
+        isValid = false;
+      }
 
-      alert("Đăng ký thành công!");
-      form.reset();
+      // If valid → save
+      if (isValid) {
+        const savedUsers =
+          JSON.parse(localStorage.getItem("registeredUsers")) || [];
+        savedUsers.push({
+          username: nameInput.value.trim(),
+          phone: phoneInput.value.trim(),
+          request: requestInput ? requestInput.value.trim() : "",
+        });
+        localStorage.setItem("registeredUsers", JSON.stringify(savedUsers));
+
+        form.reset();
+        if (isValid) {
+          const savedUsers =
+            JSON.parse(localStorage.getItem("registeredUsers")) || [];
+          savedUsers.push({
+            username: nameInput.value.trim(),
+            phone: phoneInput.value.trim(),
+            request: requestInput ? requestInput.value.trim() : "",
+          });
+          localStorage.setItem("registeredUsers", JSON.stringify(savedUsers));
+
+          form.reset();
+
+          // SweetAlert success popup
+          Swal.fire({
+            icon: "success",
+            title: "Đăng ký thành công!",
+            text: "Thông tin của bạn đã được lưu.",
+            confirmButtonText: "OK",
+          });
+        }
+      }
     });
   });
 });

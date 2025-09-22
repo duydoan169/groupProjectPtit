@@ -791,3 +791,7 @@
   text-align: center;
   padding: 20px;
 }
+.register-form p {
+  color: red;
+  font-size: 14px;
+}
